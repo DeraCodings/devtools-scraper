@@ -1,17 +1,15 @@
-Markdown
 # Developer Product Lead Scraper
 
 An automated discovery pipeline for developer-focused product companies with active hiring or technical-content opportunities.
 
 Built with **TypeScript**, **Node.js**, **SerpApi**, **Firecrawl**, **OpenRouter (LLMs)**, and **Telegram**, it inspects source pages and qualifies prospects using product, hiring, and technical-content evidence.
 
----
-
 ## 💡 Why This Exists
 
 The scraper targets API infrastructure and integrations; identity, authentication, and authorization; developer infrastructure and platform engineering; data infrastructure and backend platforms; and AI infrastructure and developer platforms.
 
 This project automates the entire funnel:
+
 1. **Targeting:** Searches hiring and product-content signals across LinkedIn, X, YC Work at a Startup, Wellfound, devrel.studio, and devhunt.org.
 2. **Scraping:** Fetches source page contents using Firecrawl.
 3. **AI Qualification:** Requires evidence of developer product fit, developer adoption, and relevant hiring or technical-content demand.
@@ -19,8 +17,6 @@ This project automates the entire funnel:
 5. **Alerting:** Pushes only high-scoring leads directly to a Telegram channel for immediate action.
 
 Job leads must be paid, open, and posted within the last 14 days. Writers' programs and generic articles are excluded.
-
----
 
 ## 🛠️ Tech Stack
 
@@ -30,8 +26,6 @@ Job leads must be paid, open, and posted within the last 14 days. Writers' progr
 * **LLM Intelligence:** [OpenRouter](https://openrouter.ai/) (Structured output evaluation)
 * **Notification System:** Telegram Bot API (`node-telegram-bot-api` / HTTP fetch)
 * **Automation:** GitHub Actions (24/7 Cloud Scheduled Runs) & Windows Task Scheduler
-
----
 
 ## 📁 Repository Structure
 
@@ -52,72 +46,90 @@ devtool-lead-scraper/
 └── .env.example
 ```
 
-🚀 Quick Start & Local Setup
-1. Prerequisites
+## 🚀 Quick Start & Local Setup
+
+**1. Prerequisites**
+
 Make sure you have Node.js (v20 or higher) installed on your machine.
-2. Clone & Install Dependencies
 
+**2. Clone & Install Dependencies**
 
-
-Bash
-git clone [https://github.com/your-username/devtool-lead-scraper.git](https://github.com/your-username/devtool-lead-scraper.git)
+```sh
+git clone https://github.com/deracodings/devtool-lead-scraper.git
 cd devtool-lead-scraper
 npm install
+```
 
+**Environment Configuration**
 
-3. Environment Configuration
 Create a .env file in the root directory and populate your API credentials:
 
+## Code snippet
 
+**Search Engine API**
 
-Code snippet
-# Search Engine API
-SERPAPI_API_KEY="your_serpapi_key"
+`SERPAPI_API_KEY="your_serpapi_key"`
 
-# Web Scraping API
-FIRECRAWL_API_KEY="your_firecrawl_api_key"
+**Web Scraping API**
 
-# AI Inference (OpenRouter)
+`FIRECRAWL_API_KEY="your_firecrawl_api_key"`
+
+**AI Inference (OpenRouter)**
+
+```txt
 OPENROUTER_API_KEY="your_openrouter_api_key"
 OPENROUTER_MODEL="your_openrouter_model"
+```
 
-# Telegram Notifications
+**Telegram Notifications**
+
+```txt
 TELEGRAM_BOT_TOKEN="123456789:ABCdefGHIjklMNOpqrsTUVwxyZ"
 TELEGRAM_CHAT_ID="your_telegram_chat_id"
+```
 
+## 💻 Usage & CLI Presets
 
-💻 Usage & CLI Presets
 Run the CLI using npx tsx src/index.ts alongside your preferred search preset strategy and target limit.
-Basic Command Structure
 
+**Basic Command Structure**
 
-
-Bash
+```sh
 npx tsx src/index.ts --preset <PRESET_NAME> --limit <NUMBER_OF_LEADS>
-
+```
 
 Available Search Presets
-- `HIRING_SIGNALS`: LinkedIn Jobs and posts, X, YC Work at a Startup, Wellfound, devrel.studio, and devhunt.org.
-- `PRODUCT_CONTENT_SIGNALS`: Product releases, developer blogs, tutorials, SDKs, integrations, and adoption signals across the target niches.
 
-Execution Examples
+* `HIRING_SIGNALS`: LinkedIn Jobs and posts, X, YC Work at a Startup, Wellfound, devrel.studio, and devhunt.org.
+* `PRODUCT_CONTENT_SIGNALS`: Product releases, developer blogs, tutorials, SDKs, integrations, and adoption signals across the target niches.
 
+## Execution Examples
 
+**Search hiring sources with a limit of 15 results per query**
 
-Bash
-# Search hiring sources with a limit of 15 results per query
+```sh
 npx tsx src/index.ts --preset HIRING_SIGNALS --limit 15
+```
 
-# Search product and technical-content signals
+**Search product and technical-content signals**
+
+```sh
 npx tsx src/index.ts --preset PRODUCT_CONTENT_SIGNALS --limit 10
+```
 
+## ☁️ 24/7 Cloud Automation (GitHub Actions)
 
-☁️ 24/7 Cloud Automation (GitHub Actions)
 This repository includes a pre-configured GitHub Actions workflow (.github/workflows/scraper.yml) that executes automatically every midnight at 00:00 UTC.
-Setting Up GitHub Actions
-Push this repository to GitHub (ensure your .env file is in .gitignore).
-Go to your repository Settings > Secrets and variables > Actions.
-Add the following repository secrets:
+
+### Setting Up GitHub Actions
+
+1. Push this repository to GitHub (ensure your .env file is in .gitignore).
+
+2. Go to your repository Settings > Secrets and variables > Actions.
+
+3. Add the following repository secrets:
+
+```sh
 SERPAPI_API_KEY
 FIRECRAWL_API_KEY
 OPENROUTER_API_KEY
@@ -125,28 +137,46 @@ OPENROUTER_MODEL (optional)
 TELEGRAM_BOT_TOKEN
 TELEGRAM_CHAT_ID
 EVE_URL and EVE_ROUTE_TOKEN (optional)
-How It Works in the Cloud
+```
+
+### How It Works in the Cloud
+
 The workflow initializes a clean Node.js container on GitHub's servers.
+
 Runs the hiring and product-content signal presets.
+
 Evaluates leads and pushes high-intent matches to your Telegram.
+
 Automatically commits the persistent JSON registry and consolidated CSV from `data/`, so deduplication remains consistent across runs.
-🖥️ Optional: Local Windows Scheduling
+
+**🖥️ Optional: Local Windows Scheduling**
+
 If you prefer to run the scraper locally on a Windows machine via Task Scheduler, use the included PowerShell script:
-Update run-scraper.ps1 with your absolute project directory path.
+
+Update `run-scraper.ps1` with your absolute project directory path.
+
 Register the task in PowerShell (Admin):
 
-
-
 PowerShell
+
+```sh
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -WindowStyle Hidden -File ""C:\Path\To\devtool-lead-scraper\run-scraper.ps1""" -WorkingDirectory "C:\Path\To\devtool-lead-scraper"; $trigger = New-ScheduledTaskTrigger -Daily -At 12:00AM; Register-ScheduledTask -TaskName "DevTool Lead Scraper Midnight Run" -Action $action -Trigger$trigger
+```
 
+### 📄 Output Data & Deduplication
 
-📄 Output Data & Deduplication
-Historical Tracking: The JSON registry stores canonical company identities and seen posting/source URLs. Existing companies can surface again for a genuinely new role; exact previously seen URLs are skipped.
-Telegram Alerts: Qualified opportunities trigger a real-time card containing the company, verified role link or source evidence, intent score (0-100), and qualification summary.
-🤝 Contributing & Extending
-Feel free to fork this repo and adapt it to your domain or outreach workflow!
+**Historical Tracking**: The JSON registry stores canonical company identities and seen posting/source URLs. Existing companies can surface again for a genuinely new role; exact previously seen URLs are skipped.
+
+**Telegram Alerts**: Qualified opportunities trigger a real-time card containing the company, verified role link or source evidence, intent score (0-100), and qualification summary.
+
+## 🤝 Contributing & Extending
+
+Feel free to fork this repo and adapt it to your domain or outreach workflow.
+
 To add new search strategies, extend the preset definitions in src/config/.
-To adjust qualification parameters, update the system prompt fed into the OpenRouter evaluation module in src/services/.
-📜 License
+
+To adjust qualification parameters, update the system prompt fed into the OpenRouter evaluation module in `src/services/`.
+
+## 📜 License
+
 MIT License. Feel free to modify and build upon it!
