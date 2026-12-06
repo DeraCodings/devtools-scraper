@@ -18,6 +18,7 @@ export async function scrapePage(
   url: string,
   domain: string,
   companySlug?: string,
+  searchContext?: Pick<SearchResult, "title" | "snippet" | "sourceQuery">,
 ): Promise<ScrapedPage | null> {
   console.log(`🕷️ Firecrawl scraping: ${url}`);
 
@@ -59,6 +60,9 @@ export async function scrapePage(
       companySlug: companySlug || domain.split(".")[0],
       markdown,
       title: response.metadata?.title || domain,
+      searchTitle: searchContext?.title,
+      searchSnippet: searchContext?.snippet,
+      sourceQuery: searchContext?.sourceQuery,
       scrapedAt: new Date().toISOString(),
     };
   } catch (error: any) {
@@ -82,7 +86,7 @@ export async function scrapeBatch(
     batchSize,
     delayMs,
     async (target) =>
-      await scrapePage(target.link, target.domain, target.companySlug),
+      await scrapePage(target.link, target.domain, target.companySlug, target),
   );
 
   // Filter out any failed or empty page scrapes

@@ -11,9 +11,11 @@ import {
 import {
   exportToCSV,
   exportToJSON,
-  getHistoricalDomains,
 } from "./storage/exporter.js";
-import { isLeadOrCompanyKnown } from "./storage/registry.js";
+import {
+  isLeadOrCompanyKnown,
+  normalizeJobUrl,
+} from "./storage/registry.js";
 import { Lead, ScrapedPage, SearchResult } from "./types/index.js";
 
 const program = new Command();
@@ -21,7 +23,7 @@ const program = new Command();
 program
   .name("devtool-scraper")
   .description(
-    "Intelligent CLI lead discovery pipeline for technical content writers and DevRel consultants",
+    "Discover developer-product companies with current hiring and technical-content demand",
   )
   .version("2.0.0");
 
@@ -31,9 +33,6 @@ const runScraper = async (options: any) => {
   const limit = parseInt(options.limit || "5", 10);
   const searchTargets: SearchResult[] = [];
   const directPages: ScrapedPage[] = [];
-
-  // Load existing domains & slugs from past exports & central registry
-  const knownDomains = await getHistoricalDomains();
 
   // Step 1: Identify targets
   if (options.preset) {
@@ -71,18 +70,12 @@ const runScraper = async (options: any) => {
       }
 
       const knownCheck = await isLeadOrCompanyKnown({
-        companySlug,
-        domain,
-        jobUrl: url,
+        sourceUrl: url,
       });
 
-      if (
-        knownDomains.has(companySlug.toLowerCase()) ||
-        knownDomains.has(domain.toLowerCase()) ||
-        knownCheck.isKnown
-      ) {
+      if (knownCheck.isKnown) {
         console.log(
-          `⏩ Skipping direct URL ${url}: "${companySlug || domain}" already in history.`,
+          `⏩ Skipping direct URL ${url}: this exact signal URL is already in history.`,
         );
         continue;
       }
@@ -97,22 +90,16 @@ const runScraper = async (options: any) => {
     process.exit(1);
   }
 
-  // Filter out targets already known in registry or past exports
+  // Filter out source URLs already seen in the registry.
   const newTargets: SearchResult[] = [];
   for (const target of searchTargets) {
-    const isKnownHistorical =
-      knownDomains.has(target.companySlug.toLowerCase()) ||
-      knownDomains.has(target.domain.toLowerCase());
-
     const knownCheck = await isLeadOrCompanyKnown({
-      companySlug: target.companySlug,
-      jobUrl: target.link,
-      domain: target.domain,
+      sourceUrl: target.link,
     });
 
-    if (isKnownHistorical || knownCheck.isKnown) {
+    if (knownCheck.isKnown) {
       console.log(
-        `⏩ Skipping target "${target.companySlug || target.domain}": ${knownCheck.reason || "Present in past CSV exports."}`,
+        `⏩ Skipping target "${target.title || target.domain}": ${knownCheck.reason}`,
       );
     } else {
       newTargets.push(target);
@@ -120,7 +107,7 @@ const runScraper = async (options: any) => {
   }
 
   console.log(
-    `🎯 ${newTargets.length} new qualified targets remaining after historical deduplication.`,
+    `🎯 ${newTargets.length} unseen source URLs remaining after registry deduplication.`,
   );
 
   // Step 2: Scrape targets
@@ -136,7 +123,32 @@ const runScraper = async (options: any) => {
   }
 
   // Step 3: Analyze and qualify via OpenRouter LLM
-  const qualifiedLeads: Lead[] = await analyzeBatch(scrapedPages);
+  const analyzedLeads: Lead[] = await analyzeBatch(scrapedPages);
+  const qualifiedLeads: Lead[] = [];
+  const seenCurrentPostings = new Set<string>();
+  for (const lead of analyzedLeads) {
+    const dedupeUrl = normalizeJobUrl(lead.jobPostingUrl || lead.sourceUrl);
+    if (seenCurrentPostings.has(dedupeUrl)) {
+      console.log(
+        `⏩ Skipping ${lead.companyName}: the same posting or source was found more than once in this run.`,
+      );
+      continue;
+    }
+
+    const knownCheck = await isLeadOrCompanyKnown({
+      jobUrl: lead.jobPostingUrl,
+      sourceUrl: lead.sourceUrl,
+    });
+
+    if (knownCheck.isKnown) {
+      console.log(
+        `⏩ Skipping ${lead.companyName}: ${knownCheck.reason}`,
+      );
+    } else {
+      qualifiedLeads.push(lead);
+      seenCurrentPostings.add(dedupeUrl);
+    }
+  }
 
   if (qualifiedLeads.length === 0) {
     console.log(
@@ -172,7 +184,7 @@ program
   .description("Scrape and qualify high-intent DevTool prospects")
   .option(
     "-p, --preset <preset>",
-    "Search preset: ATS_HIRING, DEVREL_HIRING, WRITERS_PROGRAMS, STARTUP_BOARDS, FREELANCE_REMOTE_BOARDS, SOCIAL_HIRING, AI_DEVTOOLS, BAAS_COMPETITORS, AUTH_COMPETITORS, CMS_COMPETITORS",
+    "Search preset: HIRING_SIGNALS or PRODUCT_CONTENT_SIGNALS",
   )
   .option("-q, --query <query>", "Custom search query string")
   .option(

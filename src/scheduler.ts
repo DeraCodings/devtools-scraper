@@ -9,7 +9,7 @@ cron.schedule("0 */6 * * *", () => {
   console.log(`\n[${new Date().toISOString()}] 🚀 Running scheduled scrape...`);
 
   exec(
-    "npx tsx src/index.ts --preset ATS_HIRING --limit 5",
+    "npx tsx src/index.ts --preset HIRING_SIGNALS --limit 5 && npx tsx src/index.ts --preset PRODUCT_CONTENT_SIGNALS --limit 5",
     (error, stdout, stderr) => {
       if (error) {
         console.error(`❌ Cron job error: ${error.message}`);

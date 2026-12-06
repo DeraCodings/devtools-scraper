@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "lastUpdated": "2026-09-19T00:00:00.000Z",
+  "lastUpdated": "2026-09-30T23:16:40.207Z",
   "companies": {
     "firecrawl": {
       "companyName": "Firecrawl",
@@ -27,10 +27,52 @@
       ],
       "intentScore": 40,
       "leadType": "GENERAL_DEVTOOL"
+    },
+    "dev": {
+      "companyName": "SigNoz",
+      "companySlug": "dev",
+      "domain": "dev.to",
+      "canonicalWebsite": "https://signoz.io",
+      "discoveredAt": "2026-09-30T23:15:37.591Z",
+      "lastSeenAt": "2026-09-30T23:15:40.654Z",
+      "jobUrls": [
+        "https://signoz.io/technical-writer-program"
+      ],
+      "intentScore": 95,
+      "leadType": "WRITERS_PROGRAM"
+    },
+    "wellfound": {
+      "companyName": "Layers AI",
+      "companySlug": "wellfound",
+      "domain": "wellfound.com",
+      "canonicalWebsite": "https://layers.ai",
+      "discoveredAt": "2026-09-30T23:15:54.582Z",
+      "lastSeenAt": "2026-09-30T23:16:40.205Z",
+      "jobUrls": [
+        "https://wellfound.com/jobs/4013312-developer-relations-devrel-developer-advocacy-engineer-remote"
+      ],
+      "intentScore": 85,
+      "leadType": "DEVREL_HIRING"
+    },
+    "workatastartup": {
+      "companyName": "Manufact",
+      "companySlug": "workatastartup",
+      "domain": "workatastartup.com",
+      "canonicalWebsite": "https://manufact.com/",
+      "discoveredAt": "2026-09-30T23:16:37.130Z",
+      "lastSeenAt": "2026-09-30T23:16:40.207Z",
+      "jobUrls": [
+        "https://www.workatastartup.com/jobs/97959"
+      ],
+      "intentScore": 85,
+      "leadType": "DEVREL_HIRING"
     }
   },
   "seenJobUrls": {
     "https://jobs.ashbyhq.com/firecrawl/27a38804-9e98-49bb-8a43-b8dddea1ae15": "firecrawl",
-    "https://cyclr.com/use-cases/saas-developers": "cyclr"
+    "https://cyclr.com/use-cases/saas-developers": "cyclr",
+    "https://signoz.io/technical-writer-program": "dev",
+    "https://wellfound.com/jobs/4013312-developer-relations-devrel-developer-advocacy-engineer-remote": "wellfound",
+    "https://www.workatastartup.com/jobs/97959": "workatastartup"
   }
 }

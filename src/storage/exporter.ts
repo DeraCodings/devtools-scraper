@@ -3,83 +3,12 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { Lead } from "../types/index.js";
 import {
-  loadRegistry,
   normalizeJobUrl,
   recordLeadInRegistry,
 } from "./registry.js";
 
 const OUTPUT_DIR = path.resolve(process.cwd(), "output");
 const DATA_DIR = path.resolve(process.cwd(), "data");
-
-/**
- * Reads all existing CSV files in the output directory and persistent registry
- * to collect previously discovered domain and slug names.
- */
-export async function getHistoricalDomains(): Promise<Set<string>> {
-  await ensureOutputDir();
-  const historicalKeys = new Set<string>();
-
-  // 1. Load keys from the persistent registry
-  try {
-    const registry = await loadRegistry();
-    for (const [key, comp] of Object.entries(registry.companies)) {
-      historicalKeys.add(key.toLowerCase());
-      if (comp.companySlug) historicalKeys.add(comp.companySlug.toLowerCase());
-      if (comp.domain) historicalKeys.add(comp.domain.toLowerCase());
-      if (comp.companyName) historicalKeys.add(comp.companyName.toLowerCase());
-    }
-  } catch (err: any) {
-    console.warn(`⚠️ Could not load historical registry: ${err.message}`);
-  }
-
-  // 2. Load from past CSV exports in output/
-  try {
-    const files = await fs.readdir(OUTPUT_DIR);
-    const csvFiles = files.filter((f) => f.endsWith(".csv"));
-
-    for (const file of csvFiles) {
-      const filePath = path.join(OUTPUT_DIR, file);
-      const content = await fs.readFile(filePath, "utf-8");
-      const lines = content.split("\n");
-
-      if (lines.length < 2) continue;
-
-      const headers = lines[0]
-        .split(",")
-        .map((h) => h.replace(/"/g, "").trim().toLowerCase());
-
-      const domainIdx = headers.indexOf("domain");
-      const slugIdx = headers.indexOf("company slug");
-      const nameIdx = headers.indexOf("company name");
-
-      for (let i = 1; i < lines.length; i++) {
-        const line = lines[i].trim();
-        if (!line) continue;
-
-        const cols = line.split(",");
-        if (domainIdx !== -1 && cols[domainIdx]) {
-          historicalKeys.add(cols[domainIdx].replace(/"/g, "").trim().toLowerCase());
-        }
-        if (slugIdx !== -1 && cols[slugIdx]) {
-          historicalKeys.add(cols[slugIdx].replace(/"/g, "").trim().toLowerCase());
-        }
-        if (nameIdx !== -1 && cols[nameIdx]) {
-          historicalKeys.add(cols[nameIdx].replace(/"/g, "").trim().toLowerCase());
-        }
-      }
-    }
-  } catch (error: any) {
-    console.warn(`⚠️ Could not read historical CSV exports: ${error.message}`);
-  }
-
-  if (historicalKeys.size > 0) {
-    console.log(
-      `📜 Loaded ${historicalKeys.size} previously saved identifiers from persistent registry & past CSVs.`,
-    );
-  }
-
-  return historicalKeys;
-}
 
 /**
  * Ensures output & data directories exist on disk before writing files
@@ -153,17 +82,24 @@ export async function exportToJSON(
 
 const CSV_HEADERS = [
   { id: "companyName", title: "Company Name" },
+  { id: "targetNiche", title: "Target Niche" },
   { id: "leadType", title: "Lead Type" },
   { id: "intentScore", title: "Intent Score (0-100)" },
-  { id: "jobPostingUrl", title: "Direct Job / Program Link" },
+  { id: "jobPostingUrl", title: "Verified Job Posting URL" },
   { id: "companyWebsite", title: "Company Website" },
   { id: "companySlug", title: "Company Slug" },
   { id: "domain", title: "Domain" },
   { id: "hiringSignal", title: "Hiring Signal" },
+  { id: "postingStatus", title: "Posting Status" },
+  { id: "postingDate", title: "Posting Date" },
+  { id: "isPaidRole", title: "Paid Role" },
   { id: "activeRoles", title: "Active Hiring Roles" },
   { id: "fundingSignal", title: "Funding Signal" },
   { id: "fundingStage", title: "Funding Stage" },
   { id: "contentPainPoints", title: "Content Pain Points" },
+  { id: "demandSignals", title: "Demand Signals" },
+  { id: "developerProductEvidence", title: "Developer Product Evidence" },
+  { id: "developerAdoptionEvidence", title: "Developer Adoption Evidence" },
   { id: "summaryReasoning", title: "AI Summary / Reasoning" },
   { id: "outreachAngle", title: "Outreach Angle" },
   { id: "sourceUrl", title: "Source URL" },
@@ -206,13 +142,17 @@ export async function exportToCSV(
 
   const formatRecord = (lead: Lead) => ({
     companyName: lead.companyName || "N/A",
+    targetNiche: lead.targetNiche || "N/A",
     leadType: lead.leadType || "JOB_POSTING",
     intentScore: lead.intentScore,
-    jobPostingUrl: lead.jobPostingUrl || lead.sourceUrl || "N/A",
+    jobPostingUrl: lead.jobPostingUrl || "N/A",
     companyWebsite: lead.companyWebsite || "N/A",
     companySlug: lead.companySlug || "N/A",
     domain: lead.domain || "N/A",
     hiringSignal: lead.hiringSignal,
+    postingStatus: lead.postingStatus || "N/A",
+    postingDate: lead.postingDate || "N/A",
+    isPaidRole: lead.isPaidRole ?? "N/A",
     activeRoles: Array.isArray(lead.activeRoles)
       ? lead.activeRoles.join(" | ")
       : "",
@@ -220,6 +160,15 @@ export async function exportToCSV(
     fundingStage: lead.fundingStage || "N/A",
     contentPainPoints: Array.isArray(lead.contentPainPoints)
       ? lead.contentPainPoints.join(" | ")
+      : "",
+    demandSignals: Array.isArray(lead.demandSignals)
+      ? lead.demandSignals.join(" | ")
+      : "",
+    developerProductEvidence: Array.isArray(lead.developerProductEvidence)
+      ? lead.developerProductEvidence.join(" | ")
+      : "",
+    developerAdoptionEvidence: Array.isArray(lead.developerAdoptionEvidence)
+      ? lead.developerAdoptionEvidence.join(" | ")
       : "",
     summaryReasoning: lead.summaryReasoning || "N/A",
     outreachAngle: lead.outreachAngle || "N/A",

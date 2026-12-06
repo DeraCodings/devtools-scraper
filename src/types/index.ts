@@ -20,6 +20,9 @@ export interface ScrapedPage {
   companySlug: string;
   markdown: string;
   title?: string;
+  searchTitle?: string;
+  searchSnippet?: string;
+  sourceQuery?: string;
   scrapedAt: string;
 }
 
@@ -39,6 +42,19 @@ export interface LeadAnalysis {
   jobPostingUrl?: string;
   leadType?: LeadType;
   isDevTool: boolean;
+  targetNiche?: string;
+  developerProductEvidence?: string[];
+  developerAdoptionEvidence?: string[];
+  demandSignals?: string[];
+  isHiringPost?: boolean;
+  isJobPosting?: boolean;
+  isWritersProgram?: boolean;
+  postingStatus?: "open" | "closed" | "unknown";
+  postingStatusEvidence?: string;
+  postingDate?: string;
+  postingDateEvidence?: string;
+  isPaidRole?: boolean;
+  paidRoleEvidence?: string;
   intentScore: number; // 0 to 100
   hiringSignal: boolean;
   activeRoles: string[];

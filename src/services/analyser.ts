@@ -1,60 +1,64 @@
 import { config } from "../config/env.js";
 import { isEnterpriseBlocked } from "../config/enterprise-blocklist.js";
 import { Lead, LeadAnalysis, ScrapedPage } from "../types/index.js";
+import {
+  isPostingDateRecent,
+  MAX_POSTING_AGE_DAYS,
+} from "../utils/posting-recency.js";
 import { retryWithBackoff } from "../utils/rate-limiter.js";
 
 const OPENROUTER_API_URL = "https://openrouter.ai/api/v1/chat/completions";
 
-/**
- * System prompt defining lead qualifying criteria for technical content writing
- */
 const SYSTEM_PROMPT = `
-You are an expert DevTool Lead Qualifier for an elite technical content writing consultancy.
-Your task is to analyze scraped website Markdown content and determine if the target company is an actionable, high-intent prospective client.
+You qualify prospective clients for a technical content studio. Analyze the scraped page itself, not just its search title or snippet.
 
-OUR CLIENT PROFILE:
-We are an external technical writing consultancy and developer content studio. We write high-quality technical blog posts, API integration tutorials, documentation, and SDK quickstarts for developer tools and startups.
+TARGET PRODUCT NICHES:
+- API infrastructure and integration platforms.
+- Identity, authentication, and authorization.
+- Developer infrastructure and platform engineering.
+- Data infrastructure and backend platforms.
+- AI infrastructure and developer platforms (not frontier AI labs or data-center companies).
 
-TARGET ICP (SWEET SPOT):
-- DevTool, API, Cloud Infrastructure, Developer Experience (DX), Databases, AI DevTools, Observability, DevOps, BaaS, Auth.
-- Company Stage: Seed, Series A, Series B, Series C, or agile bootstrapped startups (5 to 300 employees).
+A qualified company sells a product developers use through APIs, SDKs, CLI tools, or integrations, and there must be evidence that developer adoption matters to its growth. Exclude general cloud providers, generic DevOps/Kubernetes vendors without a clear developer product, defense and hardware companies, publishers, agencies, and generic SaaS.
 
-CRITICAL DISQUALIFICATION RULES:
-1. MEGA-ENTERPRISES & GIANTS (STRICT DISQUALIFY):
-   - Microsoft, Google, Amazon, Meta, Oracle, IBM, Palantir, Salesforce, Notion, Veeva, Kontent.ai, Cisco, SAP, Adobe, etc.
-   - Any public corporation, conglomerate, or enterprise with >500 employees.
-   - IT consultancies / staff augmentation firms (Accenture, Infosys, Wipro).
-   If the company fits any of these, set "isEnterpriseOrConglomerate": true and "intentScore": 0.
+QUALIFYING DEMAND SIGNALS (cite evidence visible in the page):
+- Relevant hiring or growth-team expansion: Developer Advocate/Relations, Head of Content, content or marketing manager, technical content writer, or related developer-growth roles.
+- An active or thin technical blog/resource center.
+- Recent feature, endpoint, SDK, or integration releases.
+- Weak tutorial coverage or missing integration articles.
 
-2. NON-DEVTOOL / PURE CONSUMER:
-   - General retail, eCommerce, non-technical B2B SaaS (e.g., HR tools, generic sales CRMs).
-   If so, set "isDevTool": false and "intentScore": 0.
+STRICT EXCLUSIONS:
+- Never qualify paid or unpaid writers' programs, guest-post solicitations, or contributor programs.
+- Never qualify a blog post, article, or general advice page as a lead by itself.
+- For any job/hiring post, require that the specific role is still open, is paid (not volunteer/unpaid), and has a publication/posting date within the last ${MAX_POSTING_AGE_DAYS} days. A salary range or explicit paid employment/contract terms establish paid status; a salary figure is not required. Require page evidence for status, paid employment, and date. Missing or uncertain evidence means reject.
+- Reject closed, stale, undated, future-dated, unpaid, or unrelated postings. Do not invent dates, role status, compensation, company details, or content gaps.
+- A non-job content opportunity can qualify only when company/product fit is evidenced and at least one listed demand signal is supported by page evidence. A company name or search snippet alone is insufficient.
 
-HIGH-INTENT SIGNALS & SCORING (Assign 50-100):
-1. DevTool Paid Writers' Program ("Write for Us", Community Authors, Paid Contributor Program):
-   - Score: 90 - 100.
-   - LeadType: "WRITERS_PROGRAM".
-   - Note any mentioned pay rate (e.g. $300-$800/article) in summaryReasoning.
-2. Active Technical Writer / Documentation Role:
-   - Score: 80 - 95.
-   - LeadType: "JOB_POSTING".
-3. DevRel / Developer Advocate / Developer Relations Hiring:
-   - Score: 75 - 90.
-   - LeadType: "DEVREL_HIRING".
-   - Rationale: Hiring a full-time DevRel takes 3-6 months. During this gap, companies urgently need external technical writers to build guides, sample apps, and tutorials.
-4. Recent Venture Funding or Major API/SDK Launch:
-   - Score: 60 - 75.
+Score only evidenced fit and intent (0-100). Set isEnterpriseOrConglomerate true for public mega-enterprises, conglomerates, or organizations clearly above 500 employees.
 
 OUTPUT FORMAT REQUIREMENTS:
 You MUST respond with valid raw JSON matching this exact structure with no Markdown wrappers, commentary, or extra text:
 
 {
   "companyName": "string (clean official name of the company)",
-  "companyWebsite": "string (the canonical root homepage URL e.g. https://supabase.com, NOT an ATS or job board link)",
-  "jobPostingUrl": "string (the specific job posting URL or writer program application link)",
+  "companyWebsite": "string (canonical company homepage, never a job board or social platform)",
+  "jobPostingUrl": "string or null (specific posting URL only for a verified current job)",
   "leadType": "JOB_POSTING" | "WRITERS_PROGRAM" | "DEVREL_HIRING" | "FOUNDER_POST" | "GENERAL_DEVTOOL",
   "isDevTool": boolean,
   "isEnterpriseOrConglomerate": boolean,
+  "targetNiche": "API infrastructure and integration | Identity, authentication and authorization | Developer infrastructure and platform engineering | Data infrastructure and backend platforms | AI infrastructure and developer platforms, or null",
+  "developerProductEvidence": ["specific evidence developers use its API, SDK, CLI, or integrations"],
+  "developerAdoptionEvidence": ["specific evidence developer adoption matters to growth"],
+  "demandSignals": ["active_technical_blog", "thin_technical_content", "growth_team_expansion", "recent_product_release", "weak_tutorial_coverage", "missing_integration_guides"],
+  "isHiringPost": boolean,
+  "isJobPosting": boolean,
+  "isWritersProgram": boolean,
+  "postingStatus": "open" | "closed" | "unknown",
+  "postingStatusEvidence": "brief exact evidence that the role is open, or empty string",
+  "postingDate": "YYYY-MM-DD or null",
+  "postingDateEvidence": "brief exact date evidence from the page or empty string",
+  "isPaidRole": boolean,
+  "paidRoleEvidence": "brief exact compensation or paid-employment evidence, or empty string",
   "intentScore": number (0 to 100 based on signals),
   "hiringSignal": boolean,
   "activeRoles": ["string array of relevant job titles found"],
@@ -65,6 +69,84 @@ You MUST respond with valid raw JSON matching this exact structure with no Markd
   "outreachAngle": "1 actionable, specific pitch idea tailored to this lead"
 }
 `;
+
+const PLATFORM_HOSTS = [
+  "greenhouse.io",
+  "lever.co",
+  "ashbyhq.com",
+  "workable.com",
+  "personio.",
+  "linkedin.com",
+  "wellfound.com",
+  "workatastartup.com",
+  "devrel.studio",
+  "devhunt.org",
+  "x.com",
+  "twitter.com",
+];
+const TARGET_NICHES = new Set([
+  "API infrastructure and integration",
+  "Identity, authentication and authorization",
+  "Developer infrastructure and platform engineering",
+  "Data infrastructure and backend platforms",
+  "AI infrastructure and developer platforms",
+]);
+const QUALIFYING_DEMAND_SIGNALS = new Set([
+  "active_technical_blog",
+  "thin_technical_content",
+  "growth_team_expansion",
+  "recent_product_release",
+  "weak_tutorial_coverage",
+  "missing_integration_guides",
+]);
+
+function getCanonicalCompanyWebsite(
+  rawWebsite: string | undefined,
+  sourceDomain: string,
+): string | undefined {
+  const isPlatformHost = (hostname: string) =>
+    PLATFORM_HOSTS.some((host) => hostname.includes(host));
+
+  for (const candidate of [rawWebsite, `https://${sourceDomain}`]) {
+    if (!candidate) continue;
+    try {
+      const parsed = new URL(candidate);
+      if (
+        (parsed.protocol === "https:" || parsed.protocol === "http:") &&
+        !isPlatformHost(parsed.hostname)
+      ) {
+        return parsed.origin;
+      }
+    } catch {
+      continue;
+    }
+  }
+
+  return undefined;
+}
+
+function isHiringTarget(page: ScrapedPage): boolean {
+  const parsedUrl = new URL(page.url);
+  const pathname = parsedUrl.pathname.toLowerCase();
+  const hostname = parsedUrl.hostname.toLowerCase();
+  const isJobBoard =
+    (hostname.includes("linkedin.com") &&
+      /\/jobs?(?:\/|$)/.test(pathname)) ||
+    (hostname.includes("wellfound.com") &&
+      /\/jobs?(?:\/|$)/.test(pathname)) ||
+    (hostname.includes("workatastartup.com") &&
+      /\/jobs?(?:\/|$)/.test(pathname)) ||
+    (hostname.includes("greenhouse.io") ||
+      hostname.includes("lever.co") ||
+      hostname.includes("ashbyhq.com") ||
+      hostname.includes("workable.com"));
+  const roleSearch =
+    /\b(?:developer advocate|developer relations|head of content|content manager|marketing manager|technical (?:content )?writer|growth marketing)\b/i.test(
+      page.sourceQuery || "",
+    );
+
+  return isJobBoard || roleSearch;
+}
 
 /**
  * Sends markdown content to OpenRouter and parses structured analysis
@@ -81,6 +163,9 @@ Analyze the following scraped page content:
 Target URL: ${scrapedPage.url}
 Detected Domain: ${scrapedPage.domain}
 Detected Company Slug: ${scrapedPage.companySlug}
+Search result title: ${scrapedPage.searchTitle || ""}
+Search result snippet: ${scrapedPage.searchSnippet || ""}
+Search query: ${scrapedPage.sourceQuery || ""}
 
 ---
 ${scrapedPage.markdown}
@@ -131,15 +216,15 @@ ${scrapedPage.markdown}
       .replace(/\s*```$/, "")
       .trim();
 
-    const analysis: LeadAnalysis & { isEnterpriseOrConglomerate?: boolean } =
-      JSON.parse(cleanedJsonText);
+    const analysis = JSON.parse(cleanedJsonText) as LeadAnalysis & {
+      isEnterpriseOrConglomerate?: boolean;
+    };
 
     // Enterprise Disqualification Filter
     if (
       analysis.isEnterpriseOrConglomerate ||
       isEnterpriseBlocked(analysis.companyName) ||
-      isEnterpriseBlocked(scrapedPage.companySlug) ||
-      isEnterpriseBlocked(scrapedPage.domain)
+      isEnterpriseBlocked(analysis.companyWebsite || "")
     ) {
       console.log(
         `🚫 Disqualified Enterprise: "${analysis.companyName || scrapedPage.companySlug}" exceeds size sweet-spot (>500 employees / public enterprise).`,
@@ -147,33 +232,119 @@ ${scrapedPage.markdown}
       return null;
     }
 
-    // Filter out non-DevTools or low intent scores (< 45)
-    if (!analysis.isDevTool || analysis.intentScore < 45) {
+    const isWritersProgram =
+      analysis.isWritersProgram || analysis.leadType === "WRITERS_PROGRAM";
+    if (isWritersProgram) {
       console.log(
-        `⏩ Skipping ${analysis.companyName || scrapedPage.domain}: Not a qualified DevTool or low intent score (${analysis.intentScore}/100)`,
+        `⏩ Skipping ${analysis.companyName || scrapedPage.domain}: writers' programs are not qualified leads.`,
       );
       return null;
     }
 
-    // Fallback resolution for URLs
-    const fallbackWebsite =
-      analysis.companyWebsite && !analysis.companyWebsite.includes("greenhouse") && !analysis.companyWebsite.includes("lever") && !analysis.companyWebsite.includes("ashby")
-        ? analysis.companyWebsite
-        : !scrapedPage.domain.includes("greenhouse") && !scrapedPage.domain.includes("lever") && !scrapedPage.domain.includes("ashby")
-          ? `https://${scrapedPage.domain}`
-          : `https://${scrapedPage.companySlug}.com`;
+    const isJobLead =
+      isHiringTarget(scrapedPage) ||
+      analysis.isHiringPost ||
+      analysis.isJobPosting ||
+      analysis.leadType === "JOB_POSTING" ||
+      analysis.leadType === "DEVREL_HIRING";
 
-    const finalJobUrl = analysis.jobPostingUrl || scrapedPage.url;
+    if (isJobLead) {
+      if (
+        analysis.postingStatus !== "open" ||
+        !analysis.isPaidRole ||
+        !analysis.postingStatusEvidence?.trim() ||
+        !analysis.paidRoleEvidence?.trim() ||
+        !isPostingDateRecent(analysis.postingDate) ||
+        !analysis.postingDateEvidence?.trim() ||
+        !analysis.jobPostingUrl
+      ) {
+        console.log(
+          `⏩ Skipping ${analysis.companyName || scrapedPage.domain}: job must be paid, open, and posted within the last ${MAX_POSTING_AGE_DAYS} days with page evidence.`,
+        );
+        return null;
+      }
+    }
+
+    const demandSignals = Array.isArray(analysis.demandSignals)
+      ? analysis.demandSignals.filter((signal) =>
+          QUALIFYING_DEMAND_SIGNALS.has(signal),
+        )
+      : [];
+    const hasProductEvidence =
+      Array.isArray(analysis.developerProductEvidence) &&
+      analysis.developerProductEvidence.some(
+        (evidence) => typeof evidence === "string" && evidence.trim(),
+      );
+    const hasAdoptionEvidence =
+      Array.isArray(analysis.developerAdoptionEvidence) &&
+      analysis.developerAdoptionEvidence.some(
+        (evidence) => typeof evidence === "string" && evidence.trim(),
+      );
+    const hasContentDemand = demandSignals.length > 0;
+
+    if (
+      !analysis.isDevTool ||
+      !analysis.companyName?.trim() ||
+      !Number.isFinite(analysis.intentScore) ||
+      analysis.intentScore < 60 ||
+      analysis.intentScore > 100 ||
+      !TARGET_NICHES.has(analysis.targetNiche || "") ||
+      !hasProductEvidence ||
+      !hasAdoptionEvidence ||
+      (!isJobLead && !hasContentDemand)
+    ) {
+      console.log(
+        `⏩ Skipping ${analysis.companyName || scrapedPage.domain}: target niche, developer adoption, evidenced demand, or minimum intent score is missing.`,
+      );
+      return null;
+    }
+
+    const companyWebsite = getCanonicalCompanyWebsite(
+      analysis.companyWebsite,
+      scrapedPage.domain,
+    );
+    if (!companyWebsite) {
+      console.log(
+        `⏩ Skipping ${analysis.companyName || scrapedPage.domain}: canonical company website could not be verified.`,
+      );
+      return null;
+    }
+
+    let jobPostingUrl: string | undefined;
+    if (isJobLead) {
+      try {
+        const parsedJobUrl = new URL(analysis.jobPostingUrl!);
+        if (
+          parsedJobUrl.protocol !== "https:" &&
+          parsedJobUrl.protocol !== "http:"
+        ) {
+          throw new Error("Unsupported posting URL protocol.");
+        }
+        jobPostingUrl = parsedJobUrl.toString();
+      } catch {
+        console.log(
+          `⏩ Skipping ${analysis.companyName}: the reported job URL is invalid.`,
+        );
+        return null;
+      }
+    }
 
     const lead: Lead = {
       ...analysis,
       id: crypto.randomUUID(),
       sourceUrl: scrapedPage.url,
       domain: scrapedPage.domain,
-      companySlug: scrapedPage.companySlug,
-      companyWebsite: fallbackWebsite,
-      jobPostingUrl: finalJobUrl,
-      leadType: analysis.leadType || "JOB_POSTING",
+      companySlug: analysis.companyName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, ""),
+      companyWebsite,
+      jobPostingUrl,
+      leadType: isJobLead
+        ? analysis.leadType === "DEVREL_HIRING" ||
+          analysis.leadType === "FOUNDER_POST"
+          ? analysis.leadType
+          : "JOB_POSTING"
+        : "GENERAL_DEVTOOL",
       discoveredAt: new Date().toISOString(),
     };
 

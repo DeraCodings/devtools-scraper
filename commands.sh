@@ -1,18 +1,10 @@
-# Run searches for each preset
-npx tsx src/index.ts --preset ATS_HIRING --limit 5
-npx tsx src/index.ts --preset DEVREL_HIRING --limit 5
-npx tsx src/index.ts --preset WRITERS_PROGRAMS --limit 5
-npx tsx src/index.ts --preset STARTUP_BOARDS --limit 5
-npx tsx src/index.ts --preset FREELANCE_REMOTE_BOARDS --limit 5
-npx tsx src/index.ts --preset SOCIAL_HIRING --limit 5
-npx tsx src/index.ts --preset AI_DEVTOOLS --limit 5
-npx tsx src/index.ts --preset BAAS_COMPETITORS --limit 5
-npx tsx src/index.ts --preset AUTH_COMPETITORS --limit 5
-npx tsx src/index.ts --preset CMS_COMPETITORS --limit 5
+# Run current hiring and product-content searches
+npx tsx src/index.ts --preset HIRING_SIGNALS --limit 5
+npx tsx src/index.ts --preset PRODUCT_CONTENT_SIGNALS --limit 5
 
 
-# Target vector databases hiring writers
-npx tsx src/index.ts -q "site:boards.greenhouse.io \"vector database\" \"technical writer\"" -l 10
+# Target API and identity-platform hiring signals
+npx tsx src/index.ts -q "site:linkedin.com/jobs/view API infrastructure (\"Developer Advocate\" OR \"Head of Content\" OR \"Technical Writer\")" -l 10
 
 # Target developer tools offering remote roles
 npx tsx src/index.ts -q "site:jobs.lever.co (\"developer documentation\" OR \"SDK\") \"remote\"" -l 3
@@ -21,13 +13,13 @@ npx tsx src/index.ts -q "site:jobs.lever.co (\"developer documentation\" OR \"SD
 npx tsx src/index.ts -u https://jobs.lever.co/supabase https://boards.greenhouse.io/clerk
 
 # Export strictly to CSV
-npx tsx src/index.ts -p AI_DEVTOOLS -f csv
+npx tsx src/index.ts -p HIRING_SIGNALS -f csv
 
 # Export strictly to JSON
-npx tsx src/index.ts -p AI_DEVTOOLS -f json
+npx tsx src/index.ts -p HIRING_SIGNALS -f json
 
 # Export to both (Default behavior)
-npx tsx src/index.ts -p AI_DEVTOOLS -f both
+npx tsx src/index.ts -p HIRING_SIGNALS -f both
 
 # Check available CLI options
 npx tsx src/index.ts --help

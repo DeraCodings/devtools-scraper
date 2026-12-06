@@ -1,22 +1,24 @@
 Markdown
-# DevTool Lead Scraper 🚀
+# Developer Product Lead Scraper
 
-An automated, intelligent lead discovery pipeline designed to surface high-intent developer tool companies actively hiring technical writers, Developer Advocates, and DevRel engineers. 
+An automated discovery pipeline for developer-focused product companies with active hiring or technical-content opportunities.
 
-Built with **TypeScript**, **Node.js**, **SerpApi**, **Firecrawl**, **OpenRouter (LLMs)**, and **Telegram**, this tool cuts through search engine clutter by scraping target career pages, evaluating company intent using AI, deduplicating against historical exports, and delivering qualified outreach opportunities straight to a Telegram channel.
+Built with **TypeScript**, **Node.js**, **SerpApi**, **Firecrawl**, **OpenRouter (LLMs)**, and **Telegram**, it inspects source pages and qualifies prospects using product, hiring, and technical-content evidence.
 
 ---
 
 ## 💡 Why This Exists
 
-Manual lead generation for technical writing and DevRel freelancing is tedious. Generic job board alerts dump hundreds of irrelevant roles into your inbox, while pure web scrapers fail to distinguish between generic SaaS startups and genuine developer-focused tools.
+The scraper targets API infrastructure and integrations; identity, authentication, and authorization; developer infrastructure and platform engineering; data infrastructure and backend platforms; and AI infrastructure and developer platforms.
 
 This project automates the entire funnel:
-1. **Targeting:** Runs targeted Google Dorks across ATS platforms (Greenhouse, Lever, Ashby) and DevTool niches (AI, Auth, BaaS, Headless CMS).
-2. **Scraping:** Fetches raw page contents cleanly using Firecrawl API.
-3. **AI Qualification:** Uses LLM reasoning via OpenRouter to score company fit, Developer Experience focus, and outreach potential (0–100 score).
-4. **Deduplication:** Maintains historical CSV tracking to prevent duplicate outreach.
+1. **Targeting:** Searches hiring and product-content signals across LinkedIn, X, YC Work at a Startup, Wellfound, devrel.studio, and devhunt.org.
+2. **Scraping:** Fetches source page contents using Firecrawl.
+3. **AI Qualification:** Requires evidence of developer product fit, developer adoption, and relevant hiring or technical-content demand.
+4. **Deduplication:** Stores canonical company identities and seen posting/source URLs in a persistent JSON registry. New roles from known companies remain eligible.
 5. **Alerting:** Pushes only high-scoring leads directly to a Telegram channel for immediate action.
+
+Job leads must be paid, open, and posted within the last 14 days. Writers' programs and generic articles are excluded.
 
 ---
 
@@ -70,13 +72,14 @@ Create a .env file in the root directory and populate your API credentials:
 
 Code snippet
 # Search Engine API
-SERPAPI_KEY="your_serpapi_key"
+SERPAPI_API_KEY="your_serpapi_key"
 
 # Web Scraping API
-FIRECRAWL_KEY="your_firecrawl_api_key"
+FIRECRAWL_API_KEY="your_firecrawl_api_key"
 
 # AI Inference (OpenRouter)
-OPENROUTER_KEY="your_openrouter_api_key"
+OPENROUTER_API_KEY="your_openrouter_api_key"
+OPENROUTER_MODEL="your_openrouter_model"
 
 # Telegram Notifications
 TELEGRAM_BOT_TOKEN="123456789:ABCdefGHIjklMNOpqrsTUVwxyZ"
@@ -94,29 +97,19 @@ npx tsx src/index.ts --preset <PRESET_NAME> --limit <NUMBER_OF_LEADS>
 
 
 Available Search Presets
-Preset
-Focus Area
-ATS_HIRING
-Scrapes Greenhouse, Lever, and Ashby boards for Technical Writers & DevRel roles.
-AI_DEVTOOLS
-Targets AI infrastructure, LLM APIs, Vector Databases, and RAG tooling.
-AUTH_COMPETITORS
-Targets Auth0/Clerk/Okta alternatives and Identity Management platforms.
-BAAS_COMPETITORS
-Targets Backend-as-a-Service, Firebase/Supabase/Appwrite alternatives.
-CMS_COMPETITORS
-Targets Headless CMS platforms and Content Infrastructure.
+- `HIRING_SIGNALS`: LinkedIn Jobs and posts, X, YC Work at a Startup, Wellfound, devrel.studio, and devhunt.org.
+- `PRODUCT_CONTENT_SIGNALS`: Product releases, developer blogs, tutorials, SDKs, integrations, and adoption signals across the target niches.
 
 Execution Examples
 
 
 
 Bash
-# Run ATS hiring search with a limit of 15 leads
-npx tsx src/index.ts --preset ATS_HIRING --limit 15
+# Search hiring sources with a limit of 15 results per query
+npx tsx src/index.ts --preset HIRING_SIGNALS --limit 15
 
-# Search AI DevTools space
-npx tsx src/index.ts --preset AI_DEVTOOLS --limit 10
+# Search product and technical-content signals
+npx tsx src/index.ts --preset PRODUCT_CONTENT_SIGNALS --limit 10
 
 
 ☁️ 24/7 Cloud Automation (GitHub Actions)
@@ -124,17 +117,19 @@ This repository includes a pre-configured GitHub Actions workflow (.github/workf
 Setting Up GitHub Actions
 Push this repository to GitHub (ensure your .env file is in .gitignore).
 Go to your repository Settings > Secrets and variables > Actions.
-Add the following repository secrets matching your .env setup:
-SERPAPI_KEY
-FIRECRAWL_KEY
-OPENROUTER_KEY
+Add the following repository secrets:
+SERPAPI_API_KEY
+FIRECRAWL_API_KEY
+OPENROUTER_API_KEY
+OPENROUTER_MODEL (optional)
 TELEGRAM_BOT_TOKEN
 TELEGRAM_CHAT_ID
+EVE_URL and EVE_ROUTE_TOKEN (optional)
 How It Works in the Cloud
 The workflow initializes a clean Node.js container on GitHub's servers.
-Runs configured presets (ATS_HIRING, AI_DEVTOOLS, etc.).
+Runs the hiring and product-content signal presets.
 Evaluates leads and pushes high-intent matches to your Telegram.
-Automatically commits and pushes updated exported_domains.csv files back to the repository using stefanzweifel/git-auto-commit-action so deduplication remains consistent across runs.
+Automatically commits the persistent JSON registry and consolidated CSV from `data/`, so deduplication remains consistent across runs.
 🖥️ Optional: Local Windows Scheduling
 If you prefer to run the scraper locally on a Windows machine via Task Scheduler, use the included PowerShell script:
 Update run-scraper.ps1 with your absolute project directory path.
@@ -147,8 +142,8 @@ $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-Executio
 
 
 📄 Output Data & Deduplication
-Historical Tracking: Domains discovered during each run are logged against exported_domains.csv. Subsequent runs skip previously scanned companies automatically.
-Telegram Alerts: High-intent opportunities trigger a real-time card containing the company name, role link, intent score (0-100), and key reasoning highlights.
+Historical Tracking: The JSON registry stores canonical company identities and seen posting/source URLs. Existing companies can surface again for a genuinely new role; exact previously seen URLs are skipped.
+Telegram Alerts: Qualified opportunities trigger a real-time card containing the company, verified role link or source evidence, intent score (0-100), and qualification summary.
 🤝 Contributing & Extending
 Feel free to fork this repo and adapt it to your domain or outreach workflow!
 To add new search strategies, extend the preset definitions in src/config/.

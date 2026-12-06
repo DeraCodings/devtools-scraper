@@ -8,13 +8,10 @@ $logFile = Join-Path -Path $projectDir -ChildPath "cron-log.txt"
 "----------------------------------------" | Out-File -FilePath $logFile -Encoding utf8 -Append
 "🚀 Run started at $(Get-Date)" | Out-File -FilePath $logFile -Encoding utf8 -Append
 
-# Execute scraper presets using full PATH resolution
+# Execute the current hiring and product-content searches
 try {
-    & npx tsx src/index.ts --preset ATS_HIRING --limit 15 *>> $logFile
-    & npx tsx src/index.ts --preset DEVREL_HIRING --limit 15 *>> $logFile
-    & npx tsx src/index.ts --preset WRITERS_PROGRAMS --limit 15 *>> $logFile
-    & npx tsx src/index.ts --preset STARTUP_BOARDS --limit 15 *>> $logFile
-    & npx tsx src/index.ts --preset AI_DEVTOOLS --limit 15 *>> $logFile
+    & npx tsx src/index.ts --preset HIRING_SIGNALS --limit 15 *>> $logFile
+    & npx tsx src/index.ts --preset PRODUCT_CONTENT_SIGNALS --limit 15 *>> $logFile
 } catch {
     "❌ Error during execution: $_" | Out-File -FilePath $logFile -Encoding utf8 -Append
 }

@@ -42,6 +42,9 @@ async function sendUnifiedTelegramNotification(
   const rolesText = Array.isArray(lead.activeRoles)
     ? lead.activeRoles.join(", ")
     : lead.activeRoles || "N/A";
+  const demandSignalsText = Array.isArray(lead.demandSignals)
+    ? lead.demandSignals.map((signal) => signal.replace(/_/g, " ")).join(", ")
+    : "N/A";
 
   const outreachAngles = researchData.outreach_angles || [];
   const anglesFormatted =
@@ -71,8 +74,10 @@ async function sendUnifiedTelegramNotification(
 ${getLeadTypeBadge(lead.leadType)}
 
 🏢 <b>Company:</b> ${escapeHtml(lead.companyName)}
+🧭 <b>Target niche:</b> ${escapeHtml(lead.targetNiche || "N/A")}
 🎯 <b>Intent Score:</b> ${lead.intentScore}/100
 📊 <b>Content Depth:</b> ${escapeHtml(String(researchData.content_depth_score || "Sweet Spot"))}
+🧩 <b>Demand signals:</b> ${escapeHtml(demandSignalsText)}
 💼 <b>Active Roles:</b> ${escapeHtml(rolesText)}
 🌐 <b>Website:</b> <a href="${companySiteUrl}">${escapeHtml(lead.companySlug || lead.domain)}</a>
 
@@ -82,7 +87,7 @@ ${devrelCallout}${customAngleCallout}
 💡 <b>Eve Cold-Outreach Angles:</b>
 ${anglesFormatted}
 
-🔗 <a href="${directJobUrl}"><b>👉 View Direct Job Posting / Application</b></a>
+🔗 <a href="${directJobUrl}"><b>👉 View Posting / Source Evidence</b></a>
   `.trim();
 
   try {

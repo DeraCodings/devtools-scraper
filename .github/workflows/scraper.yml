@@ -27,25 +27,17 @@ jobs:
           SERPAPI_API_KEY: ${{ secrets.SERPAPI_API_KEY }}
           FIRECRAWL_API_KEY: ${{ secrets.FIRECRAWL_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
-          OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL }}
+          OPENROUTER_MODEL: ${{ secrets.OPENROUTER_MODEL || 'deepseek/deepseek-r1-distill-llama-70b:free' }}
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           EVE_URL: ${{ secrets.EVE_URL }}
           EVE_ROUTE_TOKEN: ${{ secrets.EVE_ROUTE_TOKEN }}
         run: |
-          npx tsx src/index.ts --preset ATS_HIRING --limit 30
-          npx tsx src/index.ts --preset DEVREL_HIRING --limit 30
-          npx tsx src/index.ts --preset WRITERS_PROGRAMS --limit 30
-          npx tsx src/index.ts --preset STARTUP_BOARDS --limit 30
-          npx tsx src/index.ts --preset FREELANCE_REMOTE_BOARDS --limit 30
-          npx tsx src/index.ts --preset AI_DEVTOOLS --limit 30
-          npx tsx src/index.ts --preset BAAS_COMPETITORS --limit 30
-          npx tsx src/index.ts --preset AUTH_COMPETITORS --limit 30
-          npx tsx src/index.ts --preset CMS_COMPETITORS --limit 30
-          npx tsx src/index.ts --preset SOCIAL_HIRING --limit 30
+          npx tsx src/index.ts --preset HIRING_SIGNALS --limit 30
+          npx tsx src/index.ts --preset PRODUCT_CONTENT_SIGNALS --limit 30
 
       - name: Commit & Push Lead Registry and CSV Changes
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
           commit_message: "chore(data): update lead registry and deduplication history [skip ci]"
-          file_pattern: "data/* output/*"
+          file_pattern: "data/"
