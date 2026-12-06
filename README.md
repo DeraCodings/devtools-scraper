@@ -48,11 +48,11 @@ devtool-lead-scraper/
 
 ## 🚀 Quick Start & Local Setup
 
-**1. Prerequisites**
+### 1. Prerequisites
 
 Make sure you have Node.js (v20 or higher) installed on your machine.
 
-**2. Clone & Install Dependencies**
+### 2. Clone & Install Dependencies
 
 ```sh
 git clone https://github.com/deracodings/devtool-lead-scraper.git
@@ -60,19 +60,23 @@ cd devtool-lead-scraper
 npm install
 ```
 
-**Environment Configuration**
+### 3. Environment Configuration
 
-Create a .env file in the root directory and populate your API credentials:
+Create a `.env` file in the root directory and populate your API credentials:
 
 ## Code snippet
 
 **Search Engine API**
 
-`SERPAPI_API_KEY="your_serpapi_key"`
+```sh
+SERPAPI_API_KEY="your_serpapi_key"
+```
 
 **Web Scraping API**
 
-`FIRECRAWL_API_KEY="your_firecrawl_api_key"`
+```sh
+FIRECRAWL_API_KEY="your_firecrawl_api_key"
+```
 
 **AI Inference (OpenRouter)**
 
@@ -123,7 +127,7 @@ This repository includes a pre-configured GitHub Actions workflow (.github/workf
 
 ### Setting Up GitHub Actions
 
-1. Push this repository to GitHub (ensure your .env file is in .gitignore).
+1. Push this repository to GitHub (ensure your `.env` file is in `.gitignore`).
 
 2. Go to your repository Settings > Secrets and variables > Actions.
 
@@ -141,23 +145,21 @@ EVE_URL and EVE_ROUTE_TOKEN (optional)
 
 ### How It Works in the Cloud
 
-The workflow initializes a clean Node.js container on GitHub's servers.
+1. The workflow initializes a clean Node.js container on GitHub's servers.
 
-Runs the hiring and product-content signal presets.
+2. Runs the hiring and product-content signal presets.
 
-Evaluates leads and pushes high-intent matches to your Telegram.
+3. Evaluates leads and pushes high-intent matches to your Telegram.
 
-Automatically commits the persistent JSON registry and consolidated CSV from `data/`, so deduplication remains consistent across runs.
+4. Automatically commits the persistent JSON registry and consolidated CSV from `data/`, so deduplication remains consistent across runs.
 
 **🖥️ Optional: Local Windows Scheduling**
 
 If you prefer to run the scraper locally on a Windows machine via Task Scheduler, use the included PowerShell script:
 
-Update `run-scraper.ps1` with your absolute project directory path.
+1. Update `run-scraper.ps1` with your absolute project directory path.
 
-Register the task in PowerShell (Admin):
-
-PowerShell
+2. Register the task in PowerShell (Admin):
 
 ```sh
 $action = New-ScheduledTaskAction -Execute "powershell.exe" -Argument "-ExecutionPolicy Bypass -WindowStyle Hidden -File ""C:\Path\To\devtool-lead-scraper\run-scraper.ps1""" -WorkingDirectory "C:\Path\To\devtool-lead-scraper"; $trigger = New-ScheduledTaskTrigger -Daily -At 12:00AM; Register-ScheduledTask -TaskName "DevTool Lead Scraper Midnight Run" -Action $action -Trigger$trigger
